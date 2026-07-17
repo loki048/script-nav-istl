@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ISTL Script Navigator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#F5F2EC;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;}
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-track{background:#F5F2EC;}
+  ::-webkit-scrollbar-thumb{background:#DFD9CE;border-radius:3px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef}=React;
+
+const C={
+  ink:"#12232E",inkSoft:"#3A4F5C",paper:"#F5F2EC",card:"#FFFFFF",
+  line:"#DFD9CE",accent:"#0E7C61",accentSoft:"#E4F1EC",
+  amber:"#C6791F",amberSoft:"#F6EBDA",
+  danger:"#A63B2E",dangerSoft:"#F6E4E0",
+  purple:"#6A4CA6",purpleSoft:"#EFEAF6",
+  stateTag:"#E7EDF1",footBg:"#FBFAF7",
+  shadow:"0 1px 2px rgba(18,35,46,.06),0 8px 24px rgba(18,35,46,.06)",
+};
+const FONT="'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif";
+
+const OBJECTIONS=[
+  {label:"Think about it",q:'"I need to think about it"',a:'"Totally fair. What specifically are you thinking through? Let\'s cover it right now."'},
+  {label:"Too expensive",q:'"It\'s too expensive"',a:'"What\'s one closed deal worth to you? That\'s your ROI on this package. One deal pays for years of access."'},
+  {label:"Been burned before",q:'"I\'ve been burned by PPL before"',a:'"Every lead you buy with your card has a 21-day refund. Bad lead, bad number — you get it back. The risk is a fraction of what you\'ve tried."'},
+  {label:"Low budget",q:'"I only have $500"',a:'"$999 at Coupon Club pricing = 34 warm leads. What\'s one closed deal from 34 warm leads worth to you?"'},
+  {label:"Need to talk to someone",q:'"I need to talk to my partner"',a:'"Of course. When can we get them on? Quick 15 minutes — I\'ll show them exactly what we covered."'},
+  {label:"Not enough leads in my market",q:'"I\'m not sure you have leads in my area"',a:'"Let me pull it up right now. [Show county volume live.] That\'s live data. Auto Match pulls them real time — you\'re not buying a static pool."'},
+  {label:"Comparing options",q:'"I\'m looking at other platforms"',a:'"Smart. There\'s no other platform with buy-box filtered leads at this volume, coaching included, and a 21-day refund policy. If you find one — send it to me."'},
+];
+
+const TESTIMONIALS={
+  A:[
+    {name:"David R.",market:"Kansas City, MO",type:"Cash Buyer · Flipper",deals:"6 deals since January",quote:"I was getting deals from my agent network for years. Switched to ISTL and went from 4 deals a quarter to 6 just in January. The buy box means I only see what I actually want.",img:"DR",color:C.accent},
+    {name:"RJ Bates",market:"Dallas, TX → Nationwide",type:"Cash Buyer · Wholesaler",deals:"200+ deals/yr",quote:"I know everybody in Dallas. Still, nothing beats having 400 warm leads to pick from. Direct to seller means I negotiate without a middleman taking 10K off the top.",img:"RB",color:C.inkSoft},
+    {name:"Christopher B.",market:"Phoenix, AZ",type:"Cash Buyer · Flipper",deals:"Closing virtually in 5 states",quote:"Started local. Now I close in markets I've never visited. The auto match does the filtering, I just make the calls.",img:"CB",color:C.purple},
+  ],
+  B:[
+    {name:"Marcus T.",market:"Atlanta, GA",type:"Investor · Running Ads",deals:"Cut CPL by 60%",quote:"I was spending $4K/month on Facebook ads. Cost per deal was brutal. With ISTL I pay per lead, not per click. Bad lead? I get a refund. Facebook never gave me a dollar back.",img:"MT",color:C.accent},
+    {name:"James L.",market:"Tampa, FL",type:"Investor · Had VAs",deals:"3 deals in 30 days",quote:"Had two VAs calling lists full time. Switched to ISTL. Same budget, zero management overhead, leads that already raised their hand.",img:"JL",color:C.amber},
+  ],
+  C:[
+    {name:"Chevvy W.",market:"Houston, TX",type:"Agent · Referral-Only",deals:"12 listings from ISTL",quote:"15 years working referrals and neighbors. Always inconsistent. First month on ISTL I booked 4 listing appointments from people who actually wanted to sell.",img:"CW",color:C.accent},
+    {name:"Anna T.",market:"Denver, CO",type:"Agent · New to PPL",deals:"First deal in 6 weeks",quote:"I was scared to spend money on leads. Started with $999. Got my first listing in week two. Closed 6 weeks later. That one deal paid for a year of membership.",img:"AT",color:C.purple},
+  ],
+  D:[
+    {name:"Dan Rashon",market:"Multiple States",type:"Agent · PPL Caller",deals:"Consistent listings nationwide",quote:"I was cold calling expired listings for years. Dial 200 to find one interested. ISTL leads already said they want to sell. Night and day.",img:"DR",color:C.accent},
+    {name:"Brian P.",market:"Orlando, FL",type:"Agent · Direct Seller",deals:"Doubled listing volume",quote:"Added ISTL as a second source alongside cold calling. Within 90 days it was generating more listings than everything else combined.",img:"BP",color:C.inkSoft},
+  ],
+  E:[
+    {name:"Sarah K.",market:"Los Angeles, CA",type:"Agent · Spending on Leads",deals:"Lower CPL, higher quality",quote:"Was using 3 different PPL platforms. Consolidated to ISTL. Volume higher, quality better, and for the first time I could see the seller's motivation before I called.",img:"SK",color:C.accent},
+    {name:"Mike D.",market:"Chicago, IL",type:"Agent · High Volume",deals:"50+ listings/yr",quote:"The buy box filters are what no other platform has. SFR, 30-day urgency, financial distress, specific zip codes. Every lead matches. Zero junk.",img:"MD",color:C.purple},
+  ],
+  F:[
+    {name:"Devin A.",market:"Multiple States",type:"Wholesaler · Brand New",deals:"$50K in first 90 days",quote:"Came in with zero deals, zero experience. The coaching showed me how to close. The leads gave me someone to practice on. $50K in 90 days.",img:"DA",color:C.accent},
+    {name:"Tyler M.",market:"Phoenix, AZ",type:"Wholesaler · New",deals:"First deal in 45 days",quote:"I watched YouTube for 3 months and did nothing. Joined ISTL, got 30 leads, coaching walked me through my first close. 45 days in, I had my first check.",img:"TM",color:C.amber},
+  ],
+  G:[
+    {name:"Devin A.",market:"Multiple States",type:"Wholesaler · Was Cold Calling",deals:"$50K in first 90 days",quote:"Was cold calling 100 people a day getting nowhere. Switched to ISTL — people who already said they want to sell. My pickup rate tripled. My deals tripled.",img:"DA",color:C.accent},
+    {name:"Kevin S.",market:"Dallas, TX",type:"Wholesaler · Cold Caller",deals:"3 deals from first 40 leads",quote:"Cold calling for 6 months, zero deals. First batch of ISTL leads — 40 contacts, 3 appointments, 1 closed deal. These people actually want to sell.",img:"KS",color:C.inkSoft},
+  ],
+  H:[
+    {name:"Don Smith",market:"Multiple States",type:"Wholesaler · Experienced",deals:"7-figure revenue",quote:"Was closing through my network for years. Margins kept getting squeezed. Going direct with ISTL I cut out two middlemen. Average spread went up 40%.",img:"DS",color:C.accent},
+    {name:"RJ Bates",market:"Dallas → Nationwide",type:"Wholesaler · Experienced",deals:"200+ deals/yr",quote:"If you're a good closer working only referrals, you're leaving money on the table every month. ISTL gives you deal flow. You provide the closes.",img:"RB",color:C.inkSoft},
+    {name:"Christopher B.",market:"Southwest US",type:"Wholesaler · Flipper",deals:"Closing in 5 states virtually",quote:"Went from local deals only to closing in markets I've never driven through. Auto match handles the filtering. I just work the leads.",img:"CB",color:C.purple},
+  ],
+  I:[
+    {name:"Don Smith",market:"Multiple States",type:"Wholesaler · PPL Veteran",deals:"Switched from 3 platforms",quote:"Used 4 different PPL platforms. ISTL is the only one where I can set my exact buy box and know every lead fits what I'm looking for.",img:"DS",color:C.accent},
+    {name:"Marcus T.",market:"Atlanta, GA",type:"Wholesaler · Heavy PPL User",deals:"Cost per deal cut in half",quote:"Was spending $6K/month across two platforms. Moved to ISTL. Same budget, twice the leads, half the cost per deal. Coupon club alone pays for itself in 3 leads.",img:"MT",color:C.amber},
+  ],
+};
+
+const BRANCHES={
+  A:{id:"A",title:"Cash Buyer",sub:"Network-only / Never bought leads",desc:"Referrals, agents, word of mouth. Deals fall to them. Never paid for leads.",group:"CASH BUYERS",
+    discovery:[
+      {say:"Got it — so deals come through your network. How many did you close this year and who brought them?",note:"Write it down. Number + source. You'll use this math later."},
+      {say:"Are you happy with the spreads you're getting on those deals?",note:"Paying assignment fees or sharing with agents? → 'Going direct to seller, that margin stays with you.'"},
+      {say:"Have you ever thought about going direct to seller yourself — running ads, hiring callers, building your own pipeline?",note:"Confirms pain: expensive, complicated. That's your opening."},
+      {say:"Sounds like you know how to close. Why just [market]? The country's big — have you thought about going wider?",note:"Expanding angle: if they wholesale occasionally, no reason to stay local."},
+    ],
+    transition:"We run ads and professional call teams that generate leads — real people who've already said they're considering selling. We vet them. Five years doing this. Would it be easier to close leads like that instead of waiting on your network?",
+    expectation:"Not every lead is a deal. You typically need 10 to 40 leads to get one, depending on your skills.",
+    qualify:[
+      {say:"When you get a motivated seller who agrees on price — can you sign the contract and close right there?",note:""},
+      {say:"Have you worked with creative finance strategies — subject-to, seller finance — to convert more leads?",note:"If no → coaching is the answer."},
+    ],
+  },
+  B:{id:"B",title:"Cash Buyer",sub:"Running ads / Spending on leads",desc:"Running ads, has VAs, buying PPL. Already spending money.",group:"CASH BUYERS",
+    discovery:[
+      {say:"So you're already spending on leads — how much per month roughly, and how many deals has that produced?",note:"Get the cost math. Their cost per deal = your ammunition."},
+      {say:"What's been the main frustration — lead quality, volume, or cost per deal?",note:"Bad numbers → vetting angle. High cost → pricing. Low volume → 26,000/month."},
+      {say:"Have you looked at our platform before or is this your first time?",note:"If yes → 'What made you book now?' (urgency trigger)."},
+      {say:"You mentioned [market]. Have you thought about going wider? Local CPL gets expensive fast.",note:""},
+    ],
+    transition:"Here's how we're different from running your own ads — you pay per lead. Every lead already said they're considering selling. Bad lead? 21-day refund. Try telling Facebook to give your money back.",
+    expectation:"Not every lead is a deal — you know this already. Typically 10 to 40 leads to get one.",
+    qualify:[{say:"When you get a motivated seller ready to move — can you close it? Any gaps in creative finance or exit strategies?",note:""}],
+  },
+  C:{id:"C",title:"Agent",sub:"Zero deals or referral-only",desc:"Listings through relationships. Has not paid for leads.",group:"AGENTS",
+    discovery:[
+      {say:"Got it — so your listings come through referrals right now. How many deals did you close this year from that?",note:""},
+      {say:"Is that volume predictable? Do you know where your next listing is coming from right now?",note:"Unpredictable pipeline = pain. That's the hook."},
+      {say:"Have you ever thought about adding a source where motivated sellers come to you instead of waiting on referrals?",note:""},
+      {say:"What markets are you in? Open to working leads in other areas?",note:""},
+    ],
+    transition:"We run ads and professional call teams that generate motivated sellers — people who've already raised their hand. They come in, we vet them, and you get them. No cold calling. No waiting. Would that be easier to close?",
+    expectation:"Not every lead is a deal. Typically 10 to 40 leads to get one.",
+    qualify:[{say:"When you get a motivated seller ready to talk — can you close it? Do you work distressed properties, creative finance?",note:""}],
+  },
+  D:{id:"D",title:"Agent",sub:"Closing deals via PPL / Never paid for leads",desc:"Active agent, PPL calls, closing deals — through cold lists.",group:"AGENTS",
+    discovery:[
+      {say:"Good. So you're calling sellers and closing. How many deals this year and what's been your main source?",note:""},
+      {say:"When you call those lists — are most people not interested in selling, or just not motivated enough to take a real price?",note:"Confirm the pain. Get yes before moving on."},
+      {say:"Have you thought about running your own ads or hiring VAs to call bigger volume?",note:"They've thought about it. Expensive. That's your opening."},
+      {say:"What markets are you in? Open to going wider?",note:""},
+    ],
+    transition:"Good thing you started dialing — a lot of agents never do. Here's the difference: when you call cold lists, people never raised their hand. With us, every lead already said they're considering selling. Would that be easier to convert?",
+    expectation:"Not every lead is a deal. Typically 10 to 40 to get one. But you're already calling — you know how to work volume.",
+    qualify:[{say:"Can you close a motivated seller yourself? Any gaps on the contract, creative finance, exit strategies?",note:""}],
+  },
+  E:{id:"E",title:"Agent",sub:"Closing deals / Spending on leads",desc:"Active, running ads or paying for leads. Came for better volume or quality.",group:"AGENTS",
+    discovery:[
+      {say:"So you're already spending on leads — how much per month and what's the cost per deal looking like?",note:"Get the cost math. That's your leverage."},
+      {say:"What's been the biggest gap — quality, volume, or cost per lead?",note:""},
+      {say:"Have you looked at us before? What made you book the call?",note:""},
+      {say:"Open to leads in other markets or focused on a specific territory?",note:""},
+    ],
+    transition:"Here's the difference — you pay per lead, not per click. Every lead already said they're considering selling. Bad lead — 21-day refund. And we have over 26,000 leads generated in the last 30 days. Have you seen that kind of volume anywhere?",
+    expectation:"Not every lead is a deal. Typically 10 to 40 to get one.",
+    qualify:[{say:"Can you close a motivated seller yourself? Any gaps in creative finance or seller-side negotiation?",note:""}],
+  },
+  F:{id:"F",title:"Wholesaler",sub:"New — hasn't made dials yet",desc:"Exploring. Joined a community or watched YouTube. Zero activity.",group:"WHOLESALERS",
+    discovery:[
+      {say:"Got it — so you're just getting started. Have you made any calls to sellers yet or still in learning mode?",note:""},
+      {say:"What made you start looking at real estate? And what market are you thinking of going into?",note:"Don't be impressed by multi-state ambition. Yuri: 'Will you actually pay for leads in those states?'"},
+      {say:"Have you thought about how you'll close when you get a motivated seller? Do you know how to sign a contract, find a cash buyer?",note:"Expose the gap. Coaching is the main sell here."},
+    ],
+    transition:"Here's the good news — you don't have to figure this out alone. We generate leads from ads and professional call teams — people who've already said they're considering selling. And our program includes daily live coaching where you learn how to close exactly these leads.",
+    expectation:"Not every lead is a deal. Typically 10 to 40 to get one. That's why we include coaching — so you close more of them.",
+    qualify:[{say:"Do you know how to find a cash buyer or sign a contract? Studied any creative finance strategies?",note:"Coaching is the answer to every no here."}],
+  },
+  G:{id:"G",title:"Wholesaler",sub:"New — cold calling, no deals yet",desc:"Making calls, pulling lists, texting. Active. Zero closed deals.",group:"WHOLESALERS",
+    discovery:[
+      {say:"Good thing you started dialing — a lot of people never do. How long have you been calling and how many dials a day roughly?",note:""},
+      {say:"When you call those lists — are most people just not interested in selling? A lot of bad phone numbers, that kind of thing?",note:"Confirm the pain. Get yes. Tie to pre-vetted leads."},
+      {say:"And even the ones who'd consider selling — not really motivated? Type who'll wait forever for top dollar?",note:""},
+      {say:"Have you thought about running your own ads or hiring VAs to scale the volume?",note:"They've thought about it, haven't done it. Expensive. That's the opening."},
+      {say:"What markets are you targeting? Open to multiple states?",note:""},
+    ],
+    transition:"So here's what we do differently. We run ads and professional call teams. Every lead already raised their hand — they said they're considering selling. You don't have to call 500 people to find one. Would that save you time?",
+    expectation:"Not every lead is a deal — you know that already. Typically 10 to 40 to get one. The difference is these are warm and vetted.",
+    qualify:[{say:"When you get a motivated seller ready to move — can you sign the contract and close? Know how to find a cash buyer?",note:""}],
+  },
+  H:{id:"H",title:"Wholesaler",sub:"Closed deals / Never spent on leads",desc:"Closing through cold calling or referrals. Has made money. Never bought leads.",group:"WHOLESALERS",
+    discovery:[
+      {say:"Nice — so you've closed and got paid. How many deals this year and what's been your main source?",note:""},
+      {say:"Are you happy with the spreads? Or sometimes leaving money on the table going through wholesalers or waiting on referrals?",note:"D2S angle: no assignment fee, negotiate directly, better spreads."},
+      {say:"Have you ever thought about going direct to seller systematically — instead of deal-by-deal?",note:""},
+      {say:"What markets are you in? Thought about going wider — closing in states you've never been to?",note:""},
+    ],
+    transition:"Here's what going direct to seller on our platform gets you — you cut out the middleman. No assignment fee. You negotiate directly. And you don't have to wait for a deal to fall to you. Would that improve your margin?",
+    expectation:"Not every lead is a deal — you know this. Typically 10 to 40 to get one. With your experience, probably closer to 10.",
+    qualify:[{say:"Any gap in creative finance, exit strategies, or finding buyers in new markets?",note:""}],
+  },
+  I:{id:"I",title:"Wholesaler",sub:"Closed deals / Spending on leads",desc:"Experienced, active, spending money. Knows PPL. Came for better quality or pricing.",group:"WHOLESALERS",
+    discovery:[
+      {say:"So you're already spending on leads — how much per month and what's the cost per deal from your current source?",note:"Get the math. Their cost per deal is your anchor."},
+      {say:"What's been the biggest gap — quality, volume, pricing per lead?",note:""},
+      {say:"Have you used other PPL platforms before? What made you book this call?",note:""},
+      {say:"What markets are you targeting? Closing in other states or local only?",note:""},
+    ],
+    transition:"Here's what's different — you pay per lead, not per click. Every lead already expressed interest in selling. Bad lead? 21-day refund. And right now we have over 26,000 leads generated in the last 30 days. Have you seen that kind of volume?",
+    expectation:"Not every lead is a deal. Typically 10 to 40 to get one.",
+    qualify:[{say:"Can you close motivated sellers in multiple markets? Any gaps on exit strategies or creative finance?",note:""}],
+  },
+};
+
+const BRANCH_GROUPS=[
+  {label:"CASH BUYERS",ids:["A","B"]},
+  {label:"AGENTS",ids:["C","D","E"]},
+  {label:"WHOLESALERS",ids:["F","G","H","I"]},
+];
+
+const PACKAGES=[
+  {name:"Sergeant",price:"$999",cc:"Coupon Club 1yr",balance:"$1,000 signup balance",leads:"~30–50 leads",tag:"Most popular"},
+  {name:"Challenger",price:"$1,499",cc:"Coupon Club 1yr",balance:"$1,500 signup balance",leads:"~50–75 leads",tag:""},
+  {name:"Maverick",price:"$2,499",cc:"Coupon Club 1yr",balance:"$2,750 main + $750 bonus",leads:"~100+ leads",tag:"Best value"},
+];
+
+const CLOSE_LINES=[
+  {say:"So that's the package you're comfortable with — correct?",note:"[PAUSE — get confirmation]"},
+  {say:"Are you comfortable moving forward right now so I can get you onboarded — or do you want me to show you how you'll use the package first?",note:"Two options only. No third option of 'thinking about it.'"},
+  {say:"Do you see how you can get to the next level with this?",note:"Final confirmation before objection gate."},
+];
+
+const PHASES=["Open","Identify","Branch","Coaching","Budget","Packages","Close"];
+
+// ── COMPONENTS ────────────────────────────────────────────────────
+function FadeIn({children,delay=0}){
+  const[v,setV]=useState(false);
+  useEffect(()=>{const t=setTimeout(()=>setV(true),delay);return()=>clearTimeout(t);},[delay]);
+  return React.createElement("div",{style:{opacity:v?1:0,transform:v?"translateY(0)":"translateY(8px)",transition:"opacity 0.28s ease,transform 0.28s ease"}},children);
+}
+
+function Avatar({i,color,size=38}){
+  return React.createElement("div",{style:{width:size,height:size,borderRadius:"50%",background:color,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:800,fontSize:size*0.36,fontFamily:FONT,flexShrink:0}},i);
+}
+
+function Tag({children,v="state"}){
+  const m={state:{bg:C.stateTag,c:C.ink},persona:{bg:C.accentSoft,c:C.accent},exit:{bg:C.amberSoft,c:C.amber},product:{bg:C.purpleSoft,c:C.purple},danger:{bg:C.dangerSoft,c:C.danger}};
+  const s=m[v]||m.state;
+  return React.createElement("span",{style:{background:s.bg,color:s.c,borderRadius:6,padding:"3px 9px",fontSize:11,fontWeight:700,letterSpacing:"0.02em",fontFamily:FONT,display:"inline-block"}},children);
+}
+
+function SecLabel({children,color=C.inkSoft}){
+  return React.createElement("div",{style:{fontSize:11,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",color,fontFamily:FONT,marginBottom:8}},children);
+}
+
+function Card({children,style={}}){
+  return React.createElement("div",{style:{background:C.card,borderRadius:12,border:`1px solid ${C.line}`,boxShadow:C.shadow,marginBottom:14,overflow:"hidden",...style}},children);
+}
+function CardBody({children,style={}}){return React.createElement("div",{style:{padding:"18px 20px",...style}},children);}
+function CardFoot({children}){return React.createElement("div",{style:{padding:"12px 20px",background:C.footBg,borderTop:`1px solid ${C.line}`,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}},children);}
+
+function Btn({children,onClick,v="accent",small,disabled,full}){
+  const[h,setH]=useState(false);
+  const vs={
+    accent:{bg:C.accent,hov:"#0b6851",c:"#fff"},
+    amber:{bg:C.amber,hov:"#a5651a",c:"#fff"},
+    ghost:{bg:"transparent",hov:C.line,c:C.inkSoft,b:`1px solid ${C.line}`},
+    danger:{bg:C.danger,hov:"#8c3025",c:"#fff"},
+    dangerOutline:{bg:"transparent",hov:C.dangerSoft,c:C.danger,b:`1px solid ${C.danger}`},
+  };
+  const s=vs[v]||vs.accent;
+  return React.createElement("button",{
+    onClick:disabled?undefined:onClick,
+    onMouseEnter:()=>setH(true),onMouseLeave:()=>setH(false),
+    style:{background:disabled?"#CCC":h?s.hov:s.bg,color:disabled?"#888":s.c,border:s.b||"none",borderRadius:9,padding:small?"6px 14px":"10px 22px",cursor:disabled?"not-allowed":"pointer",fontFamily:FONT,fontSize:small?13:14,fontWeight:700,transition:"background 0.15s ease",display:"inline-flex",alignItems:"center",gap:6,width:full?"100%":"auto",justifyContent:full?"center":"flex-start"}
+  },children);
+}
+
+function SAYBlock({say,note,stop:s}){
+  return React.createElement("div",null,
+    React.createElement("div",{style:{background:C.amberSoft,border:`1px solid ${C.amber}44`,borderRadius:10,padding:"14px 16px",marginBottom:8}},
+      React.createElement("div",{style:{marginBottom:6}},React.createElement(Tag,{v:"exit"},"SAY")),
+      React.createElement("div",{style:{fontStyle:"italic",fontSize:15,lineHeight:1.65,color:C.ink,fontFamily:FONT}},`"${say}"`)
+    ),
+    note&&React.createElement("div",{style:{background:C.accentSoft,borderRadius:8,padding:"8px 14px",marginBottom:6,borderLeft:`3px solid ${C.accent}`,fontSize:13,color:C.inkSoft,fontFamily:FONT}},
+      React.createElement("span",{style:{fontWeight:700,color:C.accent}},"↳ "),note
+    ),
+    s&&React.createElement("div",{style:{background:C.dangerSoft,border:`1px solid ${C.danger}33`,borderRadius:8,padding:"8px 14px",marginBottom:6,fontSize:13,color:C.danger,fontFamily:FONT}},
+      React.createElement("span",{style:{fontWeight:700}},"STOP: "),s
+    )
+  );
+}
+
+function PhasePill({label,active,done}){
+  return React.createElement("div",{style:{display:"flex",flexDirection:"column",alignItems:"center",gap:3,flex:1}},
+    React.createElement("div",{style:{width:"100%",height:3,borderRadius:2,background:done?C.accent:active?C.accent+"66":C.line,transition:"background 0.35s ease"}}),
+    React.createElement("div",{style:{fontSize:9,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",color:active?C.accent:done?C.accent+"99":C.inkSoft,fontFamily:FONT,whiteSpace:"nowrap"}},label)
+  );
+}
+
+function Dots({total,current}){
+  return React.createElement("div",{style:{display:"flex",gap:6,marginBottom:14,justifyContent:"center"}},
+    Array.from({length:total},(_,i)=>
+      React.createElement("div",{key:i,style:{width:i===current?20:8,height:8,borderRadius:4,background:i<current?C.accent:i===current?C.amber:C.line,transition:"all 0.25s ease"}})
+    )
+  );
+}
+
+function SingleStep({items,step,onNext,onPrev}){
+  const item=items[step];
+  if(!item)return null;
+  const isLast=step===items.length-1;
+  return React.createElement(FadeIn,{key:step},
+    React.createElement(Card,null,
+      React.createElement(CardBody,null,
+        React.createElement(Dots,{total:items.length,current:step}),
+        React.createElement("div",{style:{fontSize:12,color:C.inkSoft,textAlign:"center",marginBottom:14,fontFamily:FONT}},`Question ${step+1} of ${items.length}`),
+        React.createElement(SAYBlock,{say:item.say,note:item.note})
+      ),
+      React.createElement(CardFoot,null,
+        step>0&&React.createElement(Btn,{v:"ghost",small:true,onClick:onPrev},"← Prev"),
+        React.createElement(Btn,{v:"accent",onClick:onNext},isLast?"Done ✓":"Got answer →")
+      )
+    )
+  );
+}
+
+// ── MAIN APP ──────────────────────────────────────────────────────
+function App(){
+  const[phase,setPhase]=useState("open");
+  const[branchId,setBranchId]=useState(null);
+  const[discStep,setDiscStep]=useState(0);
+  const[discDone,setDiscDone]=useState(false);
+  const[qualStep,setQualStep]=useState(0);
+  const[qualDone,setQualDone]=useState(false);
+  const[sharedStep,setShared]=useState(0);
+  const[closeStep,setCloseStep]=useState(0);
+  const[selTest,setSelTest]=useState(null);
+  const[selPkg,setSelPkg]=useState(null);
+  const[objState,setObjState]=useState("gate");
+  const[selObj,setSelObj]=useState(null);
+  const topRef=useRef(null);
+
+  const branch=branchId?BRANCHES[branchId]:null;
+  const tList=branchId?TESTIMONIALS[branchId]:[];
+  const scroll=()=>setTimeout(()=>topRef.current&&topRef.current.scrollIntoView({behavior:"smooth"}),50);
+
+  const go=(p)=>{setPhase(p);scroll();};
+
+  const reset=()=>{
+    setPhase("open");setBranchId(null);setDiscStep(0);setDiscDone(false);
+    setQualStep(0);setQualDone(false);setShared(0);setCloseStep(0);
+    setSelTest(null);setSelPkg(null);setObjState("gate");setSelObj(null);
+    scroll();
+  };
+
+  const phaseIdx=phase==="open"?0:phase==="identify"?1:phase==="branch"?2:3+sharedStep;
+
+  const Shell=({children})=>React.createElement("div",{style:{background:C.paper,minHeight:"100vh",fontFamily:FONT,color:C.ink}},
+    // sticky header
+    React.createElement("div",{style:{position:"sticky",top:0,zIndex:20,background:C.paper,borderBottom:`1px solid ${C.line}`,boxShadow:"0 4px 16px rgba(18,35,46,.06)"}},
+      React.createElement("div",{style:{maxWidth:720,margin:"0 auto",padding:"12px 16px"}},
+        React.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}},
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10}},
+            React.createElement("div",{style:{background:C.ink,color:C.paper,borderRadius:8,padding:"5px 11px",fontWeight:900,fontSize:16,letterSpacing:"-0.02em"}},"ISTL"),
+            React.createElement("div",null,
+              React.createElement("div",{style:{fontWeight:800,fontSize:16,color:C.ink,letterSpacing:"-0.01em"}},"Script Navigator"),
+              React.createElement("div",{style:{fontSize:11,color:C.inkSoft}},"Live Sales Call Tool")
+            )
+          ),
+          React.createElement("div",{style:{display:"flex",gap:6,alignItems:"center"}},
+            branchId&&React.createElement("div",{style:{background:C.accentSoft,color:C.accent,borderRadius:6,padding:"4px 10px",fontSize:12,fontWeight:700}},`Branch ${branchId} · ${branch&&branch.title}`),
+            phase!=="open"&&React.createElement("button",{onClick:reset,style:{background:"transparent",border:`1px solid ${C.line}`,color:C.inkSoft,borderRadius:7,padding:"4px 10px",cursor:"pointer",fontSize:12,fontFamily:FONT}},"↺ Reset")
+          )
+        ),
+        React.createElement("div",{style:{display:"flex",gap:4}},
+          PHASES.map((p,i)=>React.createElement(PhasePill,{key:p,label:p,active:i===phaseIdx,done:i<phaseIdx}))
+        )
+      )
+    ),
+    // content
+    React.createElement("div",{style:{maxWidth:720,margin:"0 auto",padding:"24px 16px 48px"},ref:topRef},children)
+  );
+
+  // OPEN
+  if(phase==="open") return React.createElement(Shell,null,
+    React.createElement(FadeIn,null,
+      React.createElement(Card,null,
+        React.createElement(CardBody,null,
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:16}},
+            React.createElement(Tag,{v:"persona"},"Phase 1"),
+            React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Opening"),
+            React.createElement("div",{style:{marginLeft:"auto",fontSize:12,color:C.inkSoft}},"All branches — same every time")
+          ),
+          React.createElement(SAYBlock,{
+            say:"Hey [Name], thanks for joining. Here's how this goes — I'll ask you how you get leads and how you close them right now. After that I'll show you the different programs we have. If none of them work for you, just let me know. Having said that — last year investors, agents, and wholesalers signed over 12,716 contracts with us, tracked in our CRM. Can you share how you get leads right now and how you close them?",
+            note:"One question. Full stop. Let them talk.",
+            stop:"Do not say 'I'll ask you quick questions about your business.' Yuri: 'Those are big-time wasters. Kill them.'"
+          })
+        ),
+        React.createElement(CardFoot,null,
+          React.createElement(Btn,{v:"accent",onClick:()=>go("identify")},"They answered → Identify type")
+        )
+      )
+    )
+  );
+
+  // IDENTIFY
+  if(phase==="identify") return React.createElement(Shell,null,
+    React.createElement(FadeIn,null,
+      React.createElement(Card,null,
+        React.createElement(CardBody,null,
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
+            React.createElement(Tag,{v:"state"},"Step 0"),
+            React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Identify Client Type")
+          ),
+          React.createElement("div",{style:{fontSize:13,color:C.inkSoft,marginBottom:20}},"Based on their answer — pick the branch. Ask: how do you get leads? How many deals closed? Spending money on leads?"),
+          BRANCH_GROUPS.map(({label,ids})=>
+            React.createElement("div",{key:label,style:{marginBottom:20}},
+              React.createElement(SecLabel,null,label),
+              React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
+                ids.map(id=>{
+                  const b=BRANCHES[id];
+                  return React.createElement("div",{
+                    key:id,
+                    onClick:()=>{setBranchId(id);setDiscStep(0);setDiscDone(false);setQualStep(0);setQualDone(false);setSelTest(null);go("branch");},
+                    style:{border:`1px solid ${C.line}`,borderRadius:10,padding:"14px 16px",cursor:"pointer",background:C.card,transition:"all 0.15s ease"},
+                    onMouseEnter:e=>{e.currentTarget.style.borderColor=C.accent;e.currentTarget.style.background=C.accentSoft;},
+                    onMouseLeave:e=>{e.currentTarget.style.borderColor=C.line;e.currentTarget.style.background=C.card;}
+                  },
+                    React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
+                      React.createElement("div",{style:{background:C.ink,color:"#fff",borderRadius:6,padding:"2px 8px",fontWeight:800,fontSize:12}},id),
+                      React.createElement("div",{style:{fontWeight:800,fontSize:14,color:C.ink}},b.title)
+                    ),
+                    React.createElement("div",{style:{fontSize:12,color:C.accent,fontWeight:600,marginBottom:4}},b.sub),
+                    React.createElement("div",{style:{fontSize:11,color:C.inkSoft,lineHeight:1.5}},b.desc)
+                  );
+                })
+              )
+            )
+          )
+        ),
+        React.createElement(CardFoot,null,React.createElement(Btn,{v:"ghost",small:true,onClick:()=>go("open")},"← Back"))
+      )
+    )
+  );
+
+  // BRANCH
+  if(phase==="branch"&&branch) return React.createElement(Shell,null,
+    React.createElement(FadeIn,null,
+      React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:16,padding:"14px 18px",background:C.ink,borderRadius:12,color:"#fff"}},
+        React.createElement("div",{style:{background:C.accent,borderRadius:8,padding:"8px 14px",fontWeight:900,fontSize:20,color:"#fff"}},branchId),
+        React.createElement("div",null,
+          React.createElement("div",{style:{fontWeight:800,fontSize:18}},branch.title),
+          React.createElement("div",{style:{fontSize:13,color:"rgba(255,255,255,0.6)"}},branch.sub)
+        )
+      )
+    ),
+    !discDone&&React.createElement("div",null,
+      React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},React.createElement(Tag,{v:"persona"},"Phase 2 — Discovery")),
+      React.createElement(SingleStep,{items:branch.discovery,step:discStep,
+        onNext:()=>{if(discStep<branch.discovery.length-1){setDiscStep(s=>s+1);}else{setDiscDone(true);}scroll();},
+        onPrev:()=>{setDiscStep(s=>Math.max(0,s-1));scroll();}
+      })
+    ),
+    discDone&&React.createElement(FadeIn,null,
+      React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},React.createElement(Tag,{v:"state"},"Transition")),
+      React.createElement(Card,null,
+        React.createElement(CardBody,null,
+          React.createElement(SAYBlock,{say:branch.transition,note:"Get yes before moving on."}),
+          React.createElement("div",{style:{background:C.amberSoft,borderRadius:8,padding:"10px 14px",marginTop:8,border:`1px solid ${C.amber}33`}},
+            React.createElement(SecLabel,{color:C.amber},"Set Expectation"),
+            React.createElement("div",{style:{fontStyle:"italic",fontSize:14,color:C.ink}},`"${branch.expectation}"`)
+          )
+        )
+      )
+    ),
+    discDone&&!qualDone&&React.createElement(FadeIn,{delay:100},
+      React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},React.createElement(Tag,{v:"state"},"Qualify — Ability to Close")),
+      React.createElement(SingleStep,{items:branch.qualify,step:qualStep,
+        onNext:()=>{if(qualStep<branch.qualify.length-1){setQualStep(s=>s+1);}else{setQualDone(true);}scroll();},
+        onPrev:()=>{setQualStep(s=>Math.max(0,s-1));scroll();}
+      })
+    ),
+    discDone&&qualDone&&React.createElement(FadeIn,{delay:150},
+      React.createElement(Card,null,
+        React.createElement(CardBody,null,
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
+            React.createElement(Tag,{v:"product"},"Testimonial"),
+            React.createElement("div",{style:{fontWeight:800,fontSize:18,color:C.ink}},"Pick one for this call"),
+            React.createElement("div",{style:{marginLeft:"auto",fontSize:12,color:C.inkSoft}},"One per call.")
+          ),
+          React.createElement("div",{style:{fontSize:13,color:C.inkSoft,marginBottom:14}},"Click to select the best match for this prospect."),
+          tList.map((t,i)=>{
+            const sel=selTest===i;
+            return React.createElement("div",{key:i,onClick:()=>setSelTest(sel?null:i),
+              style:{border:`1px solid ${sel?C.accent:C.line}`,borderRadius:12,overflow:"hidden",cursor:"pointer",background:sel?C.accentSoft:C.card,boxShadow:sel?C.shadow:"none",transition:"all 0.2s ease",marginBottom:10}},
+              React.createElement("div",{style:{padding:"14px 16px"}},
+                React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:10}},
+                  React.createElement(Avatar,{i:t.img,color:t.color}),
+                  React.createElement("div",{style:{flex:1}},
+                    React.createElement("div",{style:{fontWeight:800,fontSize:15,color:C.ink,fontFamily:FONT}},t.name),
+                    React.createElement("div",{style:{fontSize:12,color:C.inkSoft,fontFamily:FONT}},`${t.type} · ${t.market}`)
+                  ),
+                  sel&&React.createElement("div",{style:{background:C.accent,color:"#fff",borderRadius:"50%",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:12}},"✓")
+                ),
+                React.createElement("div",{style:{background:sel?"#fff":C.footBg,borderRadius:8,padding:"10px 12px",fontSize:13,lineHeight:1.6,color:C.ink,fontStyle:"italic",fontFamily:FONT,borderLeft:`3px solid ${t.color}`}},`"${t.quote}"`)
+              ),
+              React.createElement("div",{style:{padding:"8px 16px",background:C.footBg,borderTop:`1px solid ${C.line}`}},
+                React.createElement(Tag,{v:"persona"},`🏆 ${t.deals}`)
+              )
+            );
+          })
+        ),
+        React.createElement(CardFoot,null,
+          React.createElement(Btn,{v:"accent",onClick:()=>{setShared(0);go("shared");}},"→ Coaching Sell"),
+          React.createElement(Btn,{v:"ghost",small:true,onClick:()=>go("identify")},"← Change type")
+        )
+      )
+    )
+  );
+
+  // SHARED
+  if(phase==="shared"){
+
+    // COACHING
+    if(sharedStep===0) return React.createElement(Shell,null,
+      React.createElement(FadeIn,null,
+        React.createElement(Card,null,
+          React.createElement(CardBody,null,
+            React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},
+              React.createElement(Tag,{v:"persona"},"Coaching Sell"),
+              React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Sell this hard")
+            ),
+            React.createElement("div",{style:{background:C.accentSoft,borderRadius:8,padding:"10px 14px",marginBottom:14,fontSize:13,color:C.accent,border:`1px solid ${C.accent}33`}},"💡 People pay $7–10K for coaching alone. Nothing in our ads mentions it — it lands as unexpected value."),
+            React.createElement(SAYBlock,{
+              say:"Our program also includes daily live coaching. We teach everything — we make live seller calls to our leads on the coaching, you can ask any question in real time, and you interact with the rest of the members. Where you're unsure — closing, exit strategies, going into more markets — we have specific sessions built for exactly those things. Have you ever seen a program like that? Real leads, live calls, and coaching all in one place?",
+              note:"Stay on this. Make them feel like they're getting something competitors don't have.",
+              stop:"Never say 'free coaching.' Say 'included in your program.' Yuri: 'The way you say it sounds like a throw-in.'"
+            })
+          ),
+          React.createElement(CardFoot,null,
+            React.createElement(Btn,{v:"accent",onClick:()=>{setShared(1);scroll();}},"They confirmed → Budget"),
+            React.createElement(Btn,{v:"ghost",small:true,onClick:()=>go("branch")},"← Back")
+          )
+        )
+      )
+    );
+
+    // BUDGET
+    if(sharedStep===1) return React.createElement(Shell,null,
+      React.createElement(FadeIn,null,
+        React.createElement(Card,null,
+          React.createElement(CardBody,null,
+            React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},
+              React.createElement(Tag,{v:"state"},"Budget"),
+              React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Hold the frame")
+            ),
+            React.createElement(SAYBlock,{
+              say:"How much money did you plan to spend on real leads and education?",
+              note:"Silence after asking. Do not rescue them. Wait.",
+              stop:"Do NOT say 'our deals start from $499.' If they dodge: 'You're getting all the support and real leads that save you time — so roughly, how much?'"
+            }),
+            React.createElement("div",{style:{marginTop:14}},
+              React.createElement(SecLabel,{color:C.inkSoft},"If they dodge"),
+              React.createElement(SAYBlock,{say:"You're getting all the support and real leads that save you time and money — so roughly, how much were you thinking?"})
+            )
+          ),
+          React.createElement(CardFoot,null,
+            React.createElement(Btn,{v:"accent",onClick:()=>{setShared(2);scroll();}},"Got budget → Packages"),
+            React.createElement(Btn,{v:"ghost",small:true,onClick:()=>setShared(0)},"← Back")
+          )
+        )
+      )
+    );
+
+    // PACKAGES
+    if(sharedStep===2) return React.createElement(Shell,null,
+      React.createElement(FadeIn,null,
+        React.createElement(Card,null,
+          React.createElement(CardBody,null,
+            React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
+              React.createElement(Tag,{v:"exit"},"Packages"),
+              React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Match to budget")
+            ),
+            React.createElement("div",{style:{fontSize:13,color:C.inkSoft,marginBottom:18}},"Anchor to what they GET, not what it COSTS. Click to select."),
+            PACKAGES.map((pkg,i)=>{
+              const sel=selPkg===i;
+              return React.createElement("div",{key:i,onClick:()=>setSelPkg(sel?null:i),
+                style:{border:`1px solid ${sel?C.accent:C.line}`,borderRadius:10,overflow:"hidden",cursor:"pointer",background:sel?C.accentSoft:C.card,marginBottom:10,transition:"all 0.2s ease",boxShadow:sel?C.shadow:"none"}},
+                React.createElement("div",{style:{padding:"14px 16px"}},
+                  React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}},
+                    React.createElement("div",null,
+                      React.createElement("div",{style:{display:"flex",alignItems:"baseline",gap:8,marginBottom:8}},
+                        React.createElement("div",{style:{fontWeight:900,fontSize:24,color:C.ink,letterSpacing:"-0.02em"}},pkg.price),
+                        React.createElement("div",{style:{fontWeight:700,fontSize:16,color:C.ink}},pkg.name),
+                        pkg.tag&&React.createElement(Tag,{v:"persona"},pkg.tag)
+                      ),
+                      React.createElement("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},
+                        [pkg.cc,pkg.balance,pkg.leads].map((item,j)=>
+                          React.createElement("div",{key:j,style:{background:C.footBg,border:`1px solid ${C.line}`,borderRadius:5,padding:"3px 9px",fontSize:12,color:C.inkSoft}},`✓ ${item}`)
+                        )
+                      )
+                    ),
+                    sel&&React.createElement("div",{style:{background:C.accent,color:"#fff",borderRadius:"50%",width:24,height:24,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:13,flexShrink:0}},"✓")
+                  )
+                )
+              );
+            }),
+            React.createElement("div",{style:{background:C.footBg,border:`1px solid ${C.line}`,borderRadius:10,padding:"14px 16px",marginTop:8}},
+              React.createElement(SecLabel,null,"📊 Presentation checklist"),
+              [
+                {label:"Volume: 26,000+ leads in last 30 days",done:true},
+                {label:"Lead example with buy box filters visible",done:true},
+                {label:selTest!==null?`Testimonial: ${tList[selTest]&&tList[selTest].name} — ${tList[selTest]&&tList[selTest].deals}`:"Testimonial: [pick in Branch step]",done:selTest!==null},
+                {label:selPkg!==null?`Package: ${PACKAGES[selPkg].name} (${PACKAGES[selPkg].price})`:"Package: [select above]",done:selPkg!==null},
+              ].map((item,i)=>
+                React.createElement("div",{key:i,style:{display:"flex",gap:8,marginBottom:6,fontSize:13,color:item.done?C.ink:C.inkSoft}},
+                  React.createElement("span",{style:{color:item.done?C.accent:"#CCC",fontWeight:700}},item.done?"✓":"○"),
+                  item.label
+                )
+              )
+            )
+          ),
+          React.createElement(CardFoot,null,
+            React.createElement(Btn,{v:"accent",onClick:()=>{setShared(3);setCloseStep(0);setObjState("gate");setSelObj(null);scroll();}},"→ Close"),
+            React.createElement(Btn,{v:"ghost",small:true,onClick:()=>setShared(1)},"← Back")
+          )
+        )
+      )
+    );
+
+    // CLOSE
+    if(sharedStep===3){
+      const allCloseDone=closeStep>=CLOSE_LINES.length;
+      const curLine=CLOSE_LINES[closeStep];
+      return React.createElement(Shell,null,
+        !allCloseDone&&React.createElement(FadeIn,{key:closeStep},
+          React.createElement(Card,null,
+            React.createElement(CardBody,null,
+              React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:14}},
+                React.createElement(Tag,{v:"danger"},"Close"),
+                React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Two options only"),
+                React.createElement("div",{style:{marginLeft:"auto",fontSize:12,color:C.inkSoft}},`${closeStep+1} / ${CLOSE_LINES.length}`)
+              ),
+              React.createElement(Dots,{total:CLOSE_LINES.length,current:closeStep}),
+              React.createElement(SAYBlock,{say:curLine.say,note:curLine.note})
+            ),
+            React.createElement(CardFoot,null,
+              closeStep>0&&React.createElement(Btn,{v:"ghost",small:true,onClick:()=>{setCloseStep(s=>s-1);scroll();}},"← Prev"),
+              React.createElement(Btn,{v:"accent",onClick:()=>{setCloseStep(s=>s+1);scroll();}},"Said it →")
+            )
+          ),
+          React.createElement(Btn,{v:"ghost",small:true,onClick:()=>setShared(2)},"← Back to packages")
+        ),
+        allCloseDone&&React.createElement(FadeIn,null,
+          React.createElement(Card,null,
+            React.createElement(CardBody,null,
+              React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},
+                React.createElement(Tag,{v:"danger"},"Objection Gate"),
+                React.createElement("div",{style:{fontWeight:800,fontSize:20,color:C.ink}},"Never skip this")
+              ),
+              React.createElement(SAYBlock,{say:"Before I send anything — what's your biggest concern about moving forward right now?"}),
+              objState==="gate"&&React.createElement(FadeIn,{delay:100},
+                React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:16}},
+                  React.createElement("div",{
+                    onClick:()=>{setObjState("picking");setSelObj(null);scroll();},
+                    style:{border:`2px solid ${C.danger}`,borderRadius:10,padding:"16px 14px",cursor:"pointer",background:C.dangerSoft,textAlign:"center",transition:"all 0.15s ease"},
+                    onMouseEnter:e=>e.currentTarget.style.background="#F0D0CC",
+                    onMouseLeave:e=>e.currentTarget.style.background=C.dangerSoft
+                  },
+                    React.createElement("div",{style:{fontSize:22,marginBottom:6}},"⚠️"),
+                    React.createElement("div",{style:{fontWeight:800,fontSize:15,color:C.danger,fontFamily:FONT}},"Objection raised"),
+                    React.createElement("div",{style:{fontSize:12,color:C.danger,marginTop:4,fontFamily:FONT}},"Select the objection to handle it")
+                  ),
+                  React.createElement("div",{
+                    onClick:()=>{setObjState("done");scroll();},
+                    style:{border:`2px solid ${C.accent}`,borderRadius:10,padding:"16px 14px",cursor:"pointer",background:C.accentSoft,textAlign:"center",transition:"all 0.15s ease"},
+                    onMouseEnter:e=>e.currentTarget.style.background="#D0EAE2",
+                    onMouseLeave:e=>e.currentTarget.style.background=C.accentSoft
+                  },
+                    React.createElement("div",{style:{fontSize:22,marginBottom:6}},"✅"),
+                    React.createElement("div",{style:{fontWeight:800,fontSize:15,color:C.accent,fontFamily:FONT}},"No objections"),
+                    React.createElement("div",{style:{fontSize:12,color:C.accent,marginTop:4,fontFamily:FONT}},"Move straight to urgency")
+                  )
+                )
+              ),
+              objState==="picking"&&React.createElement(FadeIn,{delay:80},
+                React.createElement("div",{style:{marginTop:16}},
+                  React.createElement(SecLabel,null,"Select the objection"),
+                  React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}},
+                    OBJECTIONS.map((o,i)=>{
+                      const sel=selObj===i;
+                      return React.createElement("div",{key:i,onClick:()=>setSelObj(sel?null:i),
+                        style:{border:`1px solid ${sel?C.danger:C.line}`,borderRadius:8,padding:"10px 12px",cursor:"pointer",background:sel?C.dangerSoft:C.footBg,transition:"all 0.15s ease"},
+                        onMouseEnter:e=>{if(!sel){e.currentTarget.style.borderColor=C.danger;e.currentTarget.style.background=C.dangerSoft;}},
+                        onMouseLeave:e=>{if(!sel){e.currentTarget.style.borderColor=C.line;e.currentTarget.style.background=C.footBg;}}
+                      },
+                        React.createElement("div",{style:{fontWeight:700,fontSize:13,color:sel?C.danger:C.ink,fontFamily:FONT}},o.label)
+                      );
+                    })
+                  ),
+                  React.createElement("div",{style:{display:"flex",gap:8}},
+                    React.createElement(Btn,{v:"danger",onClick:()=>{if(selObj!==null)setObjState("handling");scroll();},disabled:selObj===null},"See handler →"),
+                    React.createElement(Btn,{v:"ghost",small:true,onClick:()=>{setObjState("gate");setSelObj(null);}},"← Back")
+                  )
+                )
+              ),
+              objState==="handling"&&selObj!==null&&React.createElement(FadeIn,{delay:80},
+                React.createElement("div",{style:{marginTop:16}},
+                  React.createElement("div",{style:{background:C.dangerSoft,border:`1px solid ${C.danger}33`,borderRadius:8,padding:"8px 14px",marginBottom:12,fontSize:13,color:C.danger,fontFamily:FONT,fontWeight:600}},OBJECTIONS[selObj].q),
+                  React.createElement(SAYBlock,{say:OBJECTIONS[selObj].a}),
+                  React.createElement("div",{style:{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}},
+                    React.createElement(Btn,{v:"accent",onClick:()=>{setObjState("done");scroll();}},"Handled → Move forward"),
+                    React.createElement(Btn,{v:"dangerOutline",small:true,onClick:()=>setObjState("picking")},"← Pick different"),
+                    React.createElement(Btn,{v:"ghost",small:true,onClick:()=>{setObjState("picking");setSelObj(null);}},"Another objection")
+                  )
+                )
+              )
+            )
+          )
+        ),
+        allCloseDone&&objState==="done"&&React.createElement("div",null,
+          React.createElement(FadeIn,{delay:100},
+            React.createElement(Card,null,
+              React.createElement(CardBody,null,
+                React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:12}},React.createElement(Tag,{v:"exit"},"Urgency")),
+                React.createElement(SAYBlock,{
+                  say:"We have a live coaching call [today/tonight] at 5PM ET — if you get in before then, that's your first session. Live. Ask anything about your specific market. Can you move forward in the next couple hours?",
+                  note:"Coaching urgency > discount urgency every time."
+                })
+              )
+            )
+          ),
+          React.createElement(FadeIn,{delay:180},
+            React.createElement(Card,null,
+              React.createElement(CardBody,null,
+                React.createElement(SecLabel,null,"If they need more time — follow-up sequence"),
+                [
+                  {day:"Same day",msg:'"Sent over the proposal — lmk if anything\'s unclear."',type:"Text"},
+                  {day:"Day 2 · 10AM",msg:'"Any questions on what we went over?"',type:"Text"},
+                  {day:"Day 3",msg:"Testimonial from their market + YouTube link",type:"Email"},
+                  {day:"Day 5",msg:'"Coaching call tonight — spot\'s open if you want to listen."',type:"Text"},
+                ].map((f,i)=>
+                  React.createElement("div",{key:i,style:{display:"flex",gap:12,marginBottom:10,alignItems:"flex-start"}},
+                    React.createElement("div",{style:{minWidth:90,fontSize:11,fontWeight:700,color:C.inkSoft,paddingTop:3}},f.day),
+                    React.createElement("div",{style:{flex:1,background:C.footBg,border:`1px solid ${C.line}`,borderRadius:8,padding:"8px 12px",fontSize:13,color:C.ink}},
+                      React.createElement(Tag,{v:f.type==="Email"?"state":"persona"},f.type)," ",f.msg
+                    )
+                  )
+                )
+              ),
+              React.createElement(CardFoot,null,
+                React.createElement(Btn,{v:"accent",onClick:reset},"↺ New call — Start over"),
+                React.createElement(Btn,{v:"ghost",small:true,onClick:()=>{setObjState("gate");scroll();}},"← Back to objection gate")
+              )
+            )
+          )
+        )
+      );
+    }
+  }
+
+  return React.createElement("div",{style:{background:C.paper,minHeight:"100vh"}});
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
